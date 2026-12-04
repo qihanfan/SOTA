@@ -28,12 +28,11 @@ generate_data <- function(n = NULL, true_cut = NULL, base_hazard = 0.1,
   data.frame(id = 1:n, time = obs_time, status = status, x = x)
 }
 
-sim_data <- generate_data(n = 500, true_cut = 2, base_hazard = 0.15, hr1 = 1.2, hr2 = 0.5, max_time = 36)
-model <- "cross"
+result <- matrix(NA_real_, nrow = 100, ncol = 6)
 
-result <- matrix(nrow = 100, ncol = 6)
-colnames(result) <- c("Best_Cut", "CI_Lower", "CI_Upper", 
-                      "HR_Late", "HR_Late_Lower", "HR_Late_Higher"
+colnames(result) <- c(
+  "Best_Cut", "CI_Lower", "CI_Upper",
+  "HR_Late", "HR_Late_Lower", "HR_Late_Higher"
 )
 
 for (x in 1:100) {
@@ -49,4 +48,6 @@ for (x in 1:100) {
   result[x, ] <- c(cut_opt, ci_lower, ci_upper,
                    model_res$HR_late, model_res$HR_late_ci_lower, model_res$HR_late_ci_upper)
   print(result[x, ])
+  write.csv(result[x, , drop = FALSE],file = paste0("result_", x, ".csv"),row.names = FALSE)
 }
+
