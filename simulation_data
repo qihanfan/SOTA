@@ -1,0 +1,33 @@
+generate_data <- function(n = NULL, true_cut = NULL, base_hazard = 0.1, 
+                          hr1 = NULL, hr2 = NULL, max_time = 36,
+                          censor_type = "late") {
+  x <- rbinom(n, 1, 0.5) 
+  u <- runif(n)
+  time <- numeric(n)
+  for (i in 1:n) {
+    cumhaz <- function(t) {
+      if (t <= true_cut) {
+        base_hazard * (hr1 ^ x[i]) * t
+      } else {
+        base_hazard * ((hr1 ^ x[i]) * true_cut + (hr2 ^ x[i]) * (t - true_cut))
+      }
+    }
+    root_eq <- function(t) cumhaz(t) + log(u[i])
+    time[i] <- uniroot(root_eq, interval = c(0.01, 100), extendInt = "yes")$root
+  }
+  
+  censor <- switch(censor_type,
+                   "early" = rexp(n, rate = 0.1),                               
+                   "late" = runif(n, min = 24, max = 60),                       
+                   "beta" = qbeta(runif(n), shape1 = 5, shape2 = 1) * max_time * 1.5,  
+                   "none" = rep(Inf, n),                                        
+                   runif(n, min = 0, max = max_time)                            
+  )
+  obs_time <- pmin(time, censor, max_time)
+  status <- as.numeric(time <= censor & time <= max_time)
+  data.frame(id = 1:n, time = obs_time, status = status, x = x)
+}
+
+sim_data <- generate_data(n = 500, true_cut = 2, base_hazard = 0.15, hr1 = 1.2, hr2 = 0.5, max_time = 36)
+model <- "cross"
+boot_result <- bootstrap_cut_ci(sim_data, model = model, B = 1000)
